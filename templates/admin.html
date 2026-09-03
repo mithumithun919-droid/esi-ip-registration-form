@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="admin-wrap">
+<header class="admin-head"><div><h1>Registration Admin Dashboard</h1><p>{{ users|length }} registration(s)</p></div><a href="{{ url_for('admin_logout') }}">Logout</a></header>
+<div class="table-wrap"><table><thead><tr><th>User / Folder</th><th>Submitted</th><th>Documents</th><th>Action</th></tr></thead>
+<tbody>{% for u in users %}<tr><td><strong>{{u.name}}</strong><br><small>{{u.folder}}</small></td><td>{{u.submitted_at}}</td><td>{{u.documents|length}}</td>
+<td><a class="view-btn" href="{{ url_for('admin_user_details', folder=u.folder) }}">Open Folder</a></td></tr>
+{% else %}<tr><td colspan="4">No registrations yet.</td></tr>{% endfor %}</tbody></table></div>
+</main></body></html>

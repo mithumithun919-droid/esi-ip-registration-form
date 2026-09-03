@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESI IP New Registration Form</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="topbar"></div>
+<main class="form-wrap">
+  <section class="form-header">
+    <h1>ESI IP New Registration Form / ESI IP ಹೊಸ ನೋಂದಣಿ ನಮೂನೆ</h1>
+    <p>Please fill in all required details and upload the requested documents.</p>
+    <p class="required-note">* Required / ಕಡ್ಡಾಯ</p>
+  </section>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert {{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="post" action="{{ url_for('submit') }}" enctype="multipart/form-data" id="registrationForm">
+    <div class="card">
+      <label>Full Name / ಪೂರ್ಣ ಹೆಸರು <span>*</span></label>
+      <input type="text" name="full_name" required placeholder="Your answer">
+    </div>
+
+    <div class="card">
+      <label>Date of Birth / ಹುಟ್ಟಿದ ದಿನಾಂಕ <span>*</span></label>
+      <input type="date" name="date_of_birth" required>
+    </div>
+
+    <div class="card">
+      <label>Gender / ಲಿಂಗ <span>*</span></label>
+      <label class="radio"><input type="radio" name="gender" value="Male / ಪುರುಷ" required> Male / ಪುರುಷ</label>
+      <label class="radio"><input type="radio" name="gender" value="Female / ಮಹಿಳೆ"> Female / ಮಹಿಳೆ</label>
+      <label class="radio"><input type="radio" name="gender" value="Transgender / ತೃತೀಯ ಲಿಂಗ"> Transgender / ತೃತೀಯ ಲಿಂಗ</label>
+    </div>
+
+    <div class="card">
+      <label>Father or Spouse Name / ತಂದೆ ಅಥವಾ ಸಂಗಾತಿಯ ಹೆಸರು <span>*</span></label>
+      <input type="text" name="father_spouse_name" required placeholder="Your answer">
+    </div>
+
+    {% for field, title, kn in [
+      ('employee_identity','Upload ESI IP Identity Document (Aadhaar/PAN)','ESI IP ಗುರುತಿನ ಚೀಟಿಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ (ಆಧಾರ್/ಪ್ಯಾನ್)'),
+      ('family_member_1_doc','Upload Document for Family Member 1','ಕುಟುಂಬದ ಸದಸ್ಯ 1 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ'),
+      ('family_member_2_doc','Upload Document for Family Member 2','ಕುಟುಂಬದ ಸದಸ್ಯ 2 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ'),
+      ('family_member_3_doc','Upload Document for Family Member 3','ಕುಟುಂಬದ ಸದಸ್ಯ 3 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ'),
+      ('family_member_4_doc','Upload Document for Family Member 4','ಕುಟುಂಬದ ಸದಸ್ಯ 4 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ')
+    ] %}
+      {% if field != 'employee_identity' %}
+      {% set n = field.split('_')[2] %}
+      <div class="card">
+        <label>Family Member {{ n }} Details / ಕುಟುಂಬದ ಸದಸ್ಯ {{ n }} ರ ವಿವರಗಳು <span>*</span></label>
+        <input type="text" name="family_member_{{ n }}" required placeholder="Your answer">
+      </div>
+      {% endif %}
+
+      <div class="card upload-card">
+        <label>{{ title }} / {{ kn }} <span>*</span></label>
+        <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+        <button type="button" class="upload-main-btn" data-field="{{ field }}">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+        <input type="hidden" name="{{ field }}_token" id="{{ field }}_token">
+        <div class="file-status" id="{{ field }}_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+      </div>
+    {% endfor %}
+
+    <div class="card">
+      <label>Current Residential Address / ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳದ ವಿಳಾಸ <span>*</span></label>
+      <textarea name="current_address" required placeholder="Your answer"></textarea>
+    </div>
+
+    <div class="card">
+      <label>Nominee Relationship / ನಾಮಿನಿಯೊಂದಿಗಿನ ಸಂಬಂಧ <span>*</span></label>
+      <select name="nominee_relationship" required>
+        <option value="">Choose</option>
+        <option>Spouse / ಗಂಡ</option>
+        <option>Parent / ಪೋಷಕರು</option>
+        <option>Child / ಮಗು</option>
+        <option>Sibling / ಸಹೋದರ/ಸಹೋದರಿ</option>
+        <option>Other / ಇತರೆ</option>
+      </select>
+    </div>
+
+    <div class="card optional-card">
+      <label for="uan_number">UAN Number / ಯುಎಎನ್ ಸಂಖ್ಯೆ <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
+      <input type="text" id="uan_number" name="uan_number" inputmode="numeric" autocomplete="off" placeholder="Enter UAN Number / ಯುಎಎನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ">
+      <p class="optional-note">Optional / ಐಚ್ಛಿಕ</p>
+    </div>
+
+    <div class="card optional-card">
+      <label for="date_of_joining">Date of Joining / ಸೇರ್ಪಡೆಯ ದಿನಾಂಕ <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
+      <input type="date" id="date_of_joining" name="date_of_joining">
+      <p class="optional-note">Optional / ಐಚ್ಛಿಕ</p>
+    </div>
+
+    <div class="submit-row">
+      <button type="submit">Submit</button>
+      <a href="{{ url_for('index') }}" id="clearForm">Clear form</a>
+    </div>
+  </form>
+
+  <footer>ESI IP New Registration Portal · Admin: <a href="{{ url_for('admin_login') }}">Login</a></footer>
+</main>
+
+<div class="modal-backdrop" id="uploadModal" hidden>
+  <div class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <button type="button" class="modal-close" id="closeUploadModal" aria-label="Close">×</button>
+    <h2 id="uploadModalTitle">Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</h2>
+    <p>Select how you want to upload the document.</p>
+    <button type="button" class="modal-option" id="cameraOption">📷 Camera / ಕ್ಯಾಮೆರಾ</button>
+    <button type="button" class="modal-option" id="mediaOption">🖼️ Media Picker / ಮಾಧ್ಯಮ ಆಯ್ಕೆ</button>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="mediaInput" accept="image/*,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('registrationForm');
+const modal = document.getElementById('uploadModal');
+const cameraInput = document.getElementById('cameraInput');
+const mediaInput = document.getElementById('mediaInput');
+let activeField = null;
+const draftKey = 'esi_ip_registration_draft_v2';
+
+function saveDraft() {
+  const data = {};
+  form.querySelectorAll('input:not([type=file]):not([type=hidden]), textarea, select').forEach(el => {
+    if (el.type === 'radio') {
+      if (el.checked) data[el.name] = el.value;
+    } else {
+      data[el.name] = el.value;
+    }
+  });
+  // Uploaded-file tokens are safe to persist and allow a mobile browser reload
+  // without forcing the user to retake/reselect the document.
+  form.querySelectorAll('input[type=hidden][name$="_token"]').forEach(el => {
+    if (el.value) data[el.name] = el.value;
+  });
+  localStorage.setItem(draftKey, JSON.stringify(data));
+}
+
+function restoreDraft() {
+  try {
+    const data = JSON.parse(localStorage.getItem(draftKey) || '{}');
+    Object.entries(data).forEach(([name, value]) => {
+      const el = form.elements[name];
+      if (!el) return;
+      if (el instanceof RadioNodeList) {
+        [...el].forEach(r => r.checked = r.value === value);
+      } else if (el.type === 'radio') {
+        el.checked = el.value === value;
+      } else {
+        el.value = value;
+      }
+    });
+    form.querySelectorAll('input[type=hidden][name$="_token"]').forEach(el => {
+      if (el.value) {
+        const field = el.name.replace('_token','');
+        const status = document.getElementById(field + '_status');
+        if (status) status.textContent = 'Document uploaded / ದಾಖಲೆ ಅಪ್ಲೋಡ್ ಆಗಿದೆ';
+      }
+    });
+  } catch (e) {}
+}
+
+form.addEventListener('input', saveDraft);
+form.addEventListener('change', saveDraft);
+window.addEventListener('pageshow', restoreDraft);
+restoreDraft();
+
+document.querySelectorAll('.upload-main-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeField = btn.dataset.field;
+    modal.hidden = false;
+  });
+});
+
+document.getElementById('closeUploadModal').addEventListener('click', () => {
+  modal.hidden = true;
+  activeField = null;
+});
+modal.addEventListener('click', e => {
+  if (e.target === modal) {
+    modal.hidden = true;
+    activeField = null;
+  }
+});
+
+document.getElementById('cameraOption').addEventListener('click', () => {
+  modal.hidden = true;
+  cameraInput.value = '';
+  cameraInput.click();
+});
+
+document.getElementById('mediaOption').addEventListener('click', () => {
+  modal.hidden = true;
+  mediaInput.value = '';
+  mediaInput.click();
+});
+
+async function uploadSelectedFile(file) {
+  if (!activeField || !file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    alert('File is larger than 10 MB. / ಫೈಲ್ 10 MB ಗಿಂತ ದೊಡ್ಡದಾಗಿದೆ.');
+    return;
+  }
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  const allowed = ['jpg','jpeg','png','webp','pdf'];
+  if (!allowed.includes(ext)) {
+    alert('Only JPG, JPEG, PNG, WEBP and PDF files are allowed.');
+    return;
+  }
+
+  const status = document.getElementById(activeField + '_status');
+  const tokenInput = document.getElementById(activeField + '_token');
+  status.textContent = 'Uploading… / ಅಪ್ಲೋಡ್ ಆಗುತ್ತಿದೆ…';
+
+  const fd = new FormData();
+  fd.append('field', activeField);
+  fd.append('file', file, file.name);
+  try {
+    const response = await fetch('{{ url_for("upload_temp") }}', {method: 'POST', body: fd});
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || 'Upload failed');
+    tokenInput.value = result.token;
+    status.textContent = '✓ ' + result.name + ' / ದಾಖಲೆ ಅಪ್ಲೋಡ್ ಆಗಿದೆ';
+    saveDraft();
+  } catch (err) {
+    status.textContent = 'Upload failed / ಅಪ್ಲೋಡ್ ವಿಫಲವಾಗಿದೆ';
+    alert(err.message || 'Upload failed');
+  }
+  activeField = null;
+}
+
+cameraInput.addEventListener('change', () => uploadSelectedFile(cameraInput.files[0]));
+mediaInput.addEventListener('change', () => uploadSelectedFile(mediaInput.files[0]));
+
+form.addEventListener('submit', e => {
+  const missing = [...form.querySelectorAll('input[type=hidden][name$="_token"]')].filter(x => !x.value);
+  if (missing.length) {
+    e.preventDefault();
+    alert('Please upload all required documents. / ದಯವಿಟ್ಟು ಎಲ್ಲಾ ಕಡ್ಡಾಯ ದಾಖಲೆಗಳನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ.');
+    const field = missing[0].name.replace('_token','');
+    document.querySelector(`[data-field="${field}"]`)?.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+});
+
+document.getElementById('clearForm').addEventListener('click', () => localStorage.removeItem(draftKey));
+</script>
+</body>
+</html>

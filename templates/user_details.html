@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ data.full_name }}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="admin-wrap">
+<header class="admin-head"><div><h1>{{ data.full_name }}</h1><p>Folder: {{ folder }}</p></div><a href="{{ url_for('admin_dashboard') }}">← Dashboard</a></header>
+<div class="detail-grid">
+<div class="detail-card"><h2>Registration Details</h2>
+{% for key,value in data.items() if key not in ['documents'] %}<div class="detail-row"><b>{{key.replace('_',' ').title()}}</b><span>{{value}}</span></div>{% endfor %}
+</div>
+<div class="detail-card"><h2>Uploaded Documents</h2>
+{% for f in files %}
+  {% if f != 'Registration_Details.json' %}
+  <div class="file-row"><span>{{f}}</span><a class="view-btn" target="_blank" href="{{ url_for('admin_user_file', folder=folder, filename=f) }}">View</a></div>
+  {% endif %}
+{% else %}<p>No documents.</p>{% endfor %}
+</div></div></main></body></html>

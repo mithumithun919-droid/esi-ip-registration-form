@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Submitted</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="success">
+<div class="success-box"><div class="check">✓</div><h1>Registration Submitted</h1>
+<p>Thank you, <strong>{{ name }}</strong>.</p>
+<p>Your registration details and uploaded documents have been stored together in your user folder.</p>
+<a class="primary-link" href="{{ url_for('index') }}">Submit another registration</a></div></main><script>localStorage.removeItem('esi_ip_registration_draft_v2');</script></body></html>
