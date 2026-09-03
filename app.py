@@ -12,8 +12,9 @@ from werkzeug.utils import secure_filename
 from PIL import Image, ImageOps
 
 BASE_DIR = Path(__file__).resolve().parent
-REG_DIR = BASE_DIR / "registrations"
-UPLOAD_TMP = BASE_DIR / "uploads" / "tmp"
+DATA_DIR = Path(os.environ.get("DATA_DIR", str(BASE_DIR / "data")))
+REG_DIR = DATA_DIR / "registrations"
+UPLOAD_TMP = DATA_DIR / "uploads" / "tmp"
 REG_DIR.mkdir(exist_ok=True)
 UPLOAD_TMP.mkdir(parents=True, exist_ok=True)
 
