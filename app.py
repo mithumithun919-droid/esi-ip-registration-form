@@ -4,18 +4,17 @@ import json
 import time
 import shutil
 import secrets
+import io
 from pathlib import Path
 from functools import wraps
 
-from flask import Flask, render_template, request, redirect, url_for, flash, send_from_directory, session, abort, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, session, abort, jsonify, send_file
 from werkzeug.utils import secure_filename
 from PIL import Image, ImageOps
+from supabase import create_client
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = Path(os.environ.get("DATA_DIR", str(BASE_DIR / "data")))
-REG_DIR = DATA_DIR / "registrations"
-UPLOAD_TMP = DATA_DIR / "uploads" / "tmp"
-REG_DIR.mkdir(exist_ok=True)
+UPLOAD_TMP = BASE_DIR / "uploads" / "tmp"
 UPLOAD_TMP.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
@@ -23,6 +22,14 @@ app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key")
 
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "esi-ip-documents").strip()
+
+supabase = None
+if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
+    supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MIN_TARGET = 50 * 1024
@@ -39,28 +46,22 @@ DOCUMENT_FIELDS = {
 }
 
 
+def require_storage():
+    if supabase is None:
+        raise RuntimeError("Supabase is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Render Environment Variables.")
+
+
 def safe_folder_name(name: str) -> str:
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '', name).strip()
     name = re.sub(r'\s+', ' ', name)
     return name[:100] or "Unnamed_User"
 
 
-def unique_user_folder(name: str) -> Path:
-    base = safe_folder_name(name)
-    candidate = REG_DIR / base
-    n = 2
-    while candidate.exists():
-        candidate = REG_DIR / f"{base} ({n})"
-        n += 1
-    candidate.mkdir(parents=True, exist_ok=False)
-    return candidate
-
-
 def extension(filename):
     return Path(filename).suffix.lower().lstrip(".")
 
 
-def compress_image(file_storage, destination: Path):
+def compress_image(file_storage):
     """Compress an uploaded image to approximately 50-100 KB when possible."""
     file_storage.stream.seek(0)
     img = Image.open(file_storage.stream)
@@ -83,7 +84,6 @@ def compress_image(file_storage, destination: Path):
     best_data = None
     best_quality = None
     for quality in range(85, 14, -5):
-        import io
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=quality, optimize=True, progressive=True)
         data = buf.getvalue()
@@ -94,20 +94,13 @@ def compress_image(file_storage, destination: Path):
                 break
 
     if best_data is None:
-        import io
         buf = io.BytesIO()
         img.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
         img.save(buf, "JPEG", quality=20, optimize=True)
         best_data = buf.getvalue()
         best_quality = 20
 
-    destination.write_bytes(best_data)
-    return {
-        "stored_name": destination.name,
-        "size_bytes": len(best_data),
-        "quality": best_quality,
-        "format": "JPEG",
-    }
+    return best_data, best_quality
 
 
 def save_upload(file_storage, folder: Path, prefix: str):
@@ -128,10 +121,16 @@ def save_upload(file_storage, folder: Path, prefix: str):
     original_name = secure_filename(file_storage.filename) or "document"
 
     if ext in ALLOWED_IMAGE_EXTENSIONS:
+        data, quality = compress_image(file_storage)
         out = folder / f"{prefix}.jpg"
-        info = compress_image(file_storage, out)
-        info["original_name"] = original_name
-        return info
+        out.write_bytes(data)
+        return {
+            "stored_name": out.name,
+            "size_bytes": len(data),
+            "quality": quality,
+            "original_name": original_name,
+            "format": "JPEG",
+        }
 
     out = folder / f"{prefix}.pdf"
     file_storage.save(out)
@@ -158,6 +157,46 @@ def valid_temp_token(token):
     return bool(token) and re.fullmatch(r"[A-Za-z0-9_-]{20,100}", token) is not None
 
 
+def storage_list(path=""):
+    require_storage()
+    return supabase.storage.from_(SUPABASE_BUCKET).list(path, {"limit": 1000, "offset": 0, "sortBy": {"column": "name", "order": "asc"}})
+
+
+def storage_upload(path, local_path, content_type):
+    require_storage()
+    with open(local_path, "rb") as f:
+        data = f.read()
+    return supabase.storage.from_(SUPABASE_BUCKET).upload(
+        path,
+        data,
+        {"content-type": content_type, "upsert": "false"},
+    )
+
+
+def storage_download(path):
+    require_storage()
+    return supabase.storage.from_(SUPABASE_BUCKET).download(path)
+
+
+def content_type_for(filename):
+    ext = extension(filename)
+    if ext == "pdf":
+        return "application/pdf"
+    return "image/jpeg"
+
+
+def choose_unique_folder(name):
+    """Choose Name, Name (2), Name (3), ... using the private Storage bucket."""
+    base = safe_folder_name(name)
+    existing = {item.get("name") for item in storage_list("registrations") if item.get("name")}
+    if base not in existing:
+        return base
+    n = 2
+    while f"{base} ({n})" in existing:
+        n += 1
+    return f"{base} ({n})"
+
+
 @app.get("/")
 def index():
     return render_template("form.html")
@@ -165,9 +204,7 @@ def index():
 
 @app.post("/upload-temp")
 def upload_temp():
-    """Receive a document immediately after camera/gallery selection.
-    This prevents mobile browsers from losing the file when the camera app returns.
-    """
+    """Receive a document immediately after camera/gallery selection."""
     field = request.form.get("field", "")
     file_obj = request.files.get("file")
     if field not in DOCUMENT_FIELDS or not file_obj or not file_obj.filename:
@@ -212,7 +249,6 @@ def submit():
             flash("Please upload all required documents before submitting.", "error")
             return redirect(url_for("index"))
 
-    folder = unique_user_folder(name)
     data = {
         "full_name": name,
         "date_of_birth": request.form.get("date_of_birth", "").strip(),
@@ -230,7 +266,13 @@ def submit():
         "documents": {},
     }
 
+    folder_name = None
+    uploaded_paths = []
     try:
+        require_storage()
+        folder_name = choose_unique_folder(name)
+        base_prefix = f"registrations/{folder_name}"
+
         for field, prefix in DOCUMENT_FIELDS.items():
             token = request.form.get(field + "_token", "")
             temp_folder = (UPLOAD_TMP / token).resolve()
@@ -248,17 +290,27 @@ def submit():
             source = temp_folder / info["stored_name"]
             if not source.is_file():
                 raise ValueError("One of the uploaded documents is missing. Please upload it again.")
-            destination = folder / info["stored_name"]
-            shutil.move(str(source), str(destination))
+
+            remote_path = f"{base_prefix}/{info['stored_name']}"
+            storage_upload(remote_path, source, content_type_for(info["stored_name"]))
+            uploaded_paths.append(remote_path)
             data["documents"][field] = info
             shutil.rmtree(temp_folder, ignore_errors=True)
 
-        (folder / "Registration_Details.json").write_text(
-            json.dumps(data, ensure_ascii=False, indent=2),
-            encoding="utf-8",
+        details_path = f"{base_prefix}/Registration_Details.json"
+        details_bytes = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+        supabase.storage.from_(SUPABASE_BUCKET).upload(
+            details_path,
+            details_bytes,
+            {"content-type": "application/json", "upsert": "false"},
         )
     except Exception as exc:
-        shutil.rmtree(folder, ignore_errors=True)
+        # Best-effort cleanup of objects created for this registration.
+        for remote_path in uploaded_paths:
+            try:
+                supabase.storage.from_(SUPABASE_BUCKET).remove([remote_path])
+            except Exception:
+                pass
         flash(str(exc), "error")
         return redirect(url_for("index"))
 
@@ -287,56 +339,71 @@ def admin_logout():
     return redirect(url_for("admin_login"))
 
 
+def read_details(folder_name):
+    raw = storage_download(f"registrations/{folder_name}/Registration_Details.json")
+    return json.loads(raw.decode("utf-8"))
+
+
+def list_user_folders():
+    items = storage_list("registrations")
+    return sorted([item["name"] for item in items if item.get("name") and item.get("id") is None], key=str.lower)
+
+
+def list_user_files(folder_name):
+    items = storage_list(f"registrations/{folder_name}")
+    return sorted([item["name"] for item in items if item.get("name")], key=str.lower)
+
+
 @app.get("/admin")
 @login_required
 def admin_dashboard():
     users = []
-    for folder in sorted(REG_DIR.iterdir(), key=lambda p: p.name.lower()):
-        if not folder.is_dir():
-            continue
-        details_file = folder / "Registration_Details.json"
-        if details_file.exists():
+    try:
+        for folder_name in list_user_folders():
             try:
-                data = json.loads(details_file.read_text(encoding="utf-8"))
+                data = read_details(folder_name)
             except Exception:
-                data = {"full_name": folder.name}
-        else:
-            data = {"full_name": folder.name}
-        documents = [p.name for p in folder.iterdir() if p.is_file() and p.name != "Registration_Details.json"]
-        users.append({
-            "folder": folder.name,
-            "name": data.get("full_name", folder.name),
-            "submitted_at": data.get("submitted_at", ""),
-            "documents": documents,
-            "data": data,
-        })
+                data = {"full_name": folder_name, "submitted_at": ""}
+            documents = [n for n in list_user_files(folder_name) if n != "Registration_Details.json"]
+            users.append({
+                "folder": folder_name,
+                "name": data.get("full_name", folder_name),
+                "submitted_at": data.get("submitted_at", ""),
+                "documents": documents,
+                "data": data,
+            })
+    except Exception as exc:
+        flash(f"Could not load registrations: {exc}", "error")
     return render_template("admin.html", users=users)
 
 
 @app.get("/admin/user/<path:folder>/details")
 @login_required
 def admin_user_details(folder):
-    folder_path = (REG_DIR / folder).resolve()
-    if not folder_path.is_dir() or REG_DIR.resolve() not in folder_path.parents:
+    if not folder or folder.startswith("/") or ".." in Path(folder).parts:
         abort(404)
-    details_file = folder_path / "Registration_Details.json"
-    if not details_file.exists():
+    try:
+        data = read_details(folder)
+        files = list_user_files(folder)
+    except Exception:
         abort(404)
-    data = json.loads(details_file.read_text(encoding="utf-8"))
-    files = [p.name for p in folder_path.iterdir() if p.is_file()]
     return render_template("user_details.html", folder=folder, data=data, files=files)
 
 
 @app.get("/admin/user/<path:folder>/file/<path:filename>")
 @login_required
 def admin_user_file(folder, filename):
-    folder_path = (REG_DIR / folder).resolve()
-    if not folder_path.is_dir() or REG_DIR.resolve() not in folder_path.parents:
+    if not folder or folder.startswith("/") or ".." in Path(folder).parts:
         abort(404)
-    if "/" in filename or "\\" in filename:
+    if not filename or "/" in filename or "\\" in filename or filename in {".", ".."}:
         abort(404)
-    return send_from_directory(folder_path, filename, as_attachment=False)
+    try:
+        data = storage_download(f"registrations/{folder}/{filename}")
+    except Exception:
+        abort(404)
+    mimetype = "application/pdf" if extension(filename) == "pdf" else "image/jpeg" if extension(filename) in ALLOWED_IMAGE_EXTENSIONS else "application/octet-stream"
+    return send_file(io.BytesIO(data), mimetype=mimetype, download_name=filename, as_attachment=False)
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False)
