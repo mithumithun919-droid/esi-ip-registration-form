@@ -3,7 +3,14 @@
 <body><main class="login">
 <div class="login-box"><h1>Admin Login</h1>
 {% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert {{category}}">{{message}}</div>{% endfor %}{% endwith %}
-<form method="post"><label>Username</label><input name="username" required>
-<label>Password</label><input type="password" name="password" required>
-<button type="submit">Login</button></form>
-<p class="hint">Demo credentials: admin / admin123. Change them before real use.</p></div></main></body></html>
+<form method="post" id="adminLoginForm"><label>Username</label><input name="username" required autocomplete="username">
+<label>Password</label><input type="password" name="password" required autocomplete="current-password">
+<button type="submit" id="loginButton">Login</button></form>
+<script>
+document.getElementById('adminLoginForm').addEventListener('submit', function(){
+  const btn=document.getElementById('loginButton');
+  btn.disabled=true;
+  btn.textContent='Signing in…';
+});
+</script>
+<p class="hint">Use the admin username and password configured in Render Environment Variables.</p></div></main></body></html>

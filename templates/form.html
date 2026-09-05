@@ -24,12 +24,12 @@
   <form method="post" action="{{ url_for('submit') }}" enctype="multipart/form-data" id="registrationForm">
     <div class="card">
       <label>Full Name / ಪೂರ್ಣ ಹೆಸರು <span>*</span></label>
-      <input type="text" name="full_name" required placeholder="Your answer">
+      <input type="text" name="full_name" required placeholder="Your answer" autocomplete="name">
     </div>
 
     <div class="card">
       <label>Date of Birth / ಹುಟ್ಟಿದ ದಿನಾಂಕ <span>*</span></label>
-      <input type="date" name="date_of_birth" required>
+      <input type="date" name="date_of_birth" required max="{{ current_date }}">
     </div>
 
     <div class="card">
@@ -39,34 +39,82 @@
       <label class="radio"><input type="radio" name="gender" value="Transgender / ತೃತೀಯ ಲಿಂಗ"> Transgender / ತೃತೀಯ ಲಿಂಗ</label>
     </div>
 
+    <div class="card upload-card">
+      <label>Upload Passport Size Photo / ಪಾಸ್‌ಪೋರ್ಟ್ ಗಾತ್ರದ ಫೋಟೋ <span>*</span></label>
+      <p class="hint">JPG, JPEG, PNG or WEBP. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="passport_photo">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="passport_photo_token" id="passport_photo_token">
+      <div class="file-status" id="passport_photo_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
+
+    <div class="card upload-card">
+      <label>Upload Bank Passbook / ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ <span>*</span></label>
+      <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="bank_passbook">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="bank_passbook_token" id="bank_passbook_token">
+      <div class="file-status" id="bank_passbook_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
+
     <div class="card">
-      <label>Father or Spouse Name / ತಂದೆ ಅಥವಾ ಸಂಗಾತಿಯ ಹೆಸರು <span>*</span></label>
+      <label>Father or Spouse Name / ತಂದೆಯ ಹೆಸರು ಅಥವಾ ನಿಮ್ಮ ಪತಿ/ಪತ್ನಿಯ (ಗಂಡ ಅಥವಾ ಹೆಂಡತಿ) ಹೆಸರು. <span>*</span></label>
       <input type="text" name="father_spouse_name" required placeholder="Your answer">
     </div>
 
-    {% for field, title, kn in [
-      ('employee_identity','Upload ESI IP Identity Document (Aadhaar/PAN)','ESI IP ಗುರುತಿನ ಚೀಟಿಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ (ಆಧಾರ್/ಪ್ಯಾನ್)'),
-      ('family_member_1_doc','Upload Document for Family Member 1','ಕುಟುಂಬದ ಸದಸ್ಯ 1 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ'),
-      ('family_member_2_doc','Upload Document for Family Member 2','ಕುಟುಂಬದ ಸದಸ್ಯ 2 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ'),
-      ('family_member_3_doc','Upload Document for Family Member 3','ಕುಟುಂಬದ ಸದಸ್ಯ 3 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ'),
-      ('family_member_4_doc','Upload Document for Family Member 4','ಕುಟುಂಬದ ಸದಸ್ಯ 4 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ')
-    ] %}
-      {% if field != 'employee_identity' %}
-      {% set n = field.split('_')[2] %}
-      <div class="card">
-        <label>Family Member {{ n }} Details / ಕುಟುಂಬದ ಸದಸ್ಯ {{ n }} ರ ವಿವರಗಳು <span>*</span></label>
-        <input type="text" name="family_member_{{ n }}" required placeholder="Your answer">
-      </div>
-      {% endif %}
+    <div class="card upload-card">
+      <label>Upload ESI IP Identity Document (Aadhaar/PAN) / ESI IP ಗುರುತಿನ ಚೀಟಿಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ (ಆಧಾರ್/ಪ್ಯಾನ್) <span>*</span></label>
+      <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="employee_identity">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="employee_identity_token" id="employee_identity_token">
+      <div class="file-status" id="employee_identity_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
 
-      <div class="card upload-card">
-        <label>{{ title }} / {{ kn }} <span>*</span></label>
-        <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
-        <button type="button" class="upload-main-btn" data-field="{{ field }}">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
-        <input type="hidden" name="{{ field }}_token" id="{{ field }}_token">
-        <div class="file-status" id="{{ field }}_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
-      </div>
-    {% endfor %}
+    <div class="card">
+      <label>Family Member 1 Details / ಕುಟುಂಬದ ಸದಸ್ಯ 1 ರ ವಿವರಗಳು <span>*</span></label>
+      <input type="text" name="family_member_1" required placeholder="Your answer">
+    </div>
+    <div class="card upload-card">
+      <label>Upload Document for Family Member 1 / ಕುಟುಂಬದ ಸದಸ್ಯ 1 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ <span>*</span></label>
+      <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="family_member_1_doc">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="family_member_1_doc_token" id="family_member_1_doc_token">
+      <div class="file-status" id="family_member_1_doc_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
+
+    <div class="card">
+      <label>Family Member 2 Details / ಕುಟುಂಬದ ಸದಸ್ಯ 2 ರ ವಿವರಗಳು <span>*</span></label>
+      <input type="text" name="family_member_2" required placeholder="Your answer">
+    </div>
+    <div class="card upload-card">
+      <label>Upload Document for Family Member 2 / ಕುಟುಂಬದ ಸದಸ್ಯ 2 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ <span>*</span></label>
+      <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="family_member_2_doc">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="family_member_2_doc_token" id="family_member_2_doc_token">
+      <div class="file-status" id="family_member_2_doc_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
+
+    <div class="card optional-card">
+      <label>Family Member 3 Details / ಕುಟುಂಬದ ಸದಸ್ಯ 3 ರ ವಿವರಗಳು <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
+      <input type="text" name="family_member_3" placeholder="Your answer">
+    </div>
+    <div class="card upload-card optional-card">
+      <label>Upload Document for Family Member 3 / ಕುಟುಂಬದ ಸದಸ್ಯ 3 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
+      <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="family_member_3_doc">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="family_member_3_doc_token" id="family_member_3_doc_token">
+      <div class="file-status" id="family_member_3_doc_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
+
+    <div class="card optional-card">
+      <label>Family Member 4 Details / ಕುಟುಂಬದ ಸದಸ್ಯ 4 ರ ವಿವರಗಳು <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
+      <input type="text" name="family_member_4" placeholder="Your answer">
+    </div>
+    <div class="card upload-card optional-card">
+      <label>Upload Document for Family Member 4 / ಕುಟುಂಬದ ಸದಸ್ಯ 4 ರ ದಾಖಲೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
+      <p class="hint">JPG, JPEG, PNG, WEBP or PDF. Max 10 MB.</p>
+      <button type="button" class="upload-main-btn" data-field="family_member_4_doc">📎 Upload File / ಫೈಲ್ ಅಪ್ಲೋಡ್ ಮಾಡಿ</button>
+      <input type="hidden" name="family_member_4_doc_token" id="family_member_4_doc_token">
+      <div class="file-status" id="family_member_4_doc_status">No file selected / ಯಾವುದೇ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</div>
+    </div>
 
     <div class="card">
       <label>Current Residential Address / ಪ್ರಸ್ತುತ ವಾಸಸ್ಥಳದ ವಿಳಾಸ <span>*</span></label>
@@ -88,13 +136,11 @@
     <div class="card optional-card">
       <label for="uan_number">UAN Number / ಯುಎಎನ್ ಸಂಖ್ಯೆ <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
       <input type="text" id="uan_number" name="uan_number" inputmode="numeric" autocomplete="off" placeholder="Enter UAN Number / ಯುಎಎನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ">
-      <p class="optional-note">Optional / ಐಚ್ಛಿಕ</p>
     </div>
 
     <div class="card optional-card">
       <label for="date_of_joining">Date of Joining / ಸೇರ್ಪಡೆಯ ದಿನಾಂಕ <span class="optional-label">(Optional / ಐಚ್ಛಿಕ)</span></label>
       <input type="date" id="date_of_joining" name="date_of_joining">
-      <p class="optional-note">Optional / ಐಚ್ಛಿಕ</p>
     </div>
 
     <div class="submit-row">
@@ -125,6 +171,7 @@ const cameraInput = document.getElementById('cameraInput');
 const mediaInput = document.getElementById('mediaInput');
 let activeField = null;
 const draftKey = 'esi_ip_registration_draft_v2';
+const requiredDocFields = ['employee_identity','passport_photo','bank_passbook','family_member_1_doc','family_member_2_doc'];
 
 function saveDraft() {
   const data = {};
@@ -135,8 +182,6 @@ function saveDraft() {
       data[el.name] = el.value;
     }
   });
-  // Uploaded-file tokens are safe to persist and allow a mobile browser reload
-  // without forcing the user to retake/reselect the document.
   form.querySelectorAll('input[type=hidden][name$="_token"]').forEach(el => {
     if (el.value) data[el.name] = el.value;
   });
@@ -172,6 +217,16 @@ form.addEventListener('change', saveDraft);
 window.addEventListener('pageshow', restoreDraft);
 restoreDraft();
 
+// Keep the Render service awake while someone is actively filling the form.
+// Render Free can still sleep when nobody is using the service.
+let lastActivity = Date.now();
+['input','change','click','touchstart','scroll'].forEach(evt => form.addEventListener(evt, () => lastActivity = Date.now(), {passive:true}));
+setInterval(() => {
+  if (Date.now() - lastActivity < 12 * 60 * 1000) {
+    fetch('{{ url_for("health") }}', {cache:'no-store'}).catch(() => {});
+  }
+}, 5 * 60 * 1000);
+
 document.querySelectorAll('.upload-main-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     activeField = btn.dataset.field;
@@ -206,12 +261,14 @@ async function uploadSelectedFile(file) {
   if (!activeField || !file) return;
   if (file.size > 10 * 1024 * 1024) {
     alert('File is larger than 10 MB. / ಫೈಲ್ 10 MB ಗಿಂತ ದೊಡ್ಡದಾಗಿದೆ.');
+    activeField = null;
     return;
   }
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   const allowed = ['jpg','jpeg','png','webp','pdf'];
   if (!allowed.includes(ext)) {
     alert('Only JPG, JPEG, PNG, WEBP and PDF files are allowed.');
+    activeField = null;
     return;
   }
 
@@ -240,14 +297,26 @@ cameraInput.addEventListener('change', () => uploadSelectedFile(cameraInput.file
 mediaInput.addEventListener('change', () => uploadSelectedFile(mediaInput.files[0]));
 
 form.addEventListener('submit', e => {
-  const missing = [...form.querySelectorAll('input[type=hidden][name$="_token"]')].filter(x => !x.value);
+  const missing = [];
+  requiredDocFields.forEach(field => {
+    if (!document.getElementById(field + '_token')?.value) missing.push(field);
+  });
+  const member3 = form.elements['family_member_3'].value.trim();
+  const member4 = form.elements['family_member_4'].value.trim();
+  if (member3 && !document.getElementById('family_member_3_doc_token').value) missing.push('family_member_3_doc');
+  if (member4 && !document.getElementById('family_member_4_doc_token').value) missing.push('family_member_4_doc');
+
   if (missing.length) {
     e.preventDefault();
     alert('Please upload all required documents. / ದಯವಿಟ್ಟು ಎಲ್ಲಾ ಕಡ್ಡಾಯ ದಾಖಲೆಗಳನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ.');
-    const field = missing[0].name.replace('_token','');
-    document.querySelector(`[data-field="${field}"]`)?.scrollIntoView({behavior:'smooth', block:'center'});
+    document.querySelector(`[data-field="${missing[0]}"]`)?.scrollIntoView({behavior:'smooth', block:'center'});
     return;
   }
+
+  // Prevent double submission while the server saves all documents.
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Submitting… / ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ…';
 });
 
 document.getElementById('clearForm').addEventListener('click', () => localStorage.removeItem(draftKey));

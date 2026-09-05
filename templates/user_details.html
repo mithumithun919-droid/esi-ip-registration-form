@@ -4,12 +4,14 @@
 <header class="admin-head"><div><h1>{{ data.full_name }}</h1><p>Folder: {{ folder }}</p></div><a href="{{ url_for('admin_dashboard') }}">← Dashboard</a></header>
 <div class="detail-grid">
 <div class="detail-card"><h2>Registration Details</h2>
-{% for key,value in data.items() if key not in ['documents'] %}<div class="detail-row"><b>{{key.replace('_',' ').title()}}</b><span>{{value}}</span></div>{% endfor %}
+{% for key,value in data.items() if key not in ['documents'] %}<div class="detail-row"><b>{{ {'full_name':'Full Name','date_of_birth':'Date of Birth','gender':'Gender','father_spouse_name':'Father or Spouse Name','family_member_1':'Family Member 1','family_member_2':'Family Member 2','family_member_3':'Family Member 3','family_member_4':'Family Member 4','current_address':'Current Residential Address','nominee_relationship':'Nominee Relationship','uan_number':'UAN Number','date_of_joining':'Date of Joining','submitted_at':'Submitted At (IST)','submitted_at_utc':'Submitted At (UTC)'} .get(key, key.replace('_',' ').title()) }}</b><span>{{value}}</span></div>{% endfor %}
 </div>
 <div class="detail-card"><h2>Uploaded Documents</h2>
 {% for f in files %}
   {% if f != 'Registration_Details.json' %}
-  <div class="file-row"><span>{{f}}</span><a class="view-btn" target="_blank" href="{{ url_for('admin_user_file', folder=folder, filename=f) }}">View</a></div>
+  <div class="file-row"><span>{{f}}</span><div class="file-actions"><a class="view-btn" target="_blank" href="{{ url_for('admin_user_file', folder=folder, filename=f) }}">View</a><a class="download-btn" href="{{ url_for('admin_user_download', folder=folder, filename=f) }}">Download</a></div></div>
   {% endif %}
 {% else %}<p>No documents.</p>{% endfor %}
-</div></div></main></body></html>
+</div></div>
+<div class="detail-delete-row"><form method="post" action="{{ url_for('admin_delete_user', folder=folder) }}" onsubmit="return confirm('Delete this entire registration and all uploaded documents? This cannot be undone.');"><button class="delete-btn" type="submit">Delete This Registration</button></form></div>
+</main></body></html>

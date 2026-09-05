@@ -1,51 +1,32 @@
 # ESI IP New Registration Form
 
-Google Forms-style bilingual English + Kannada ESI IP registration form built with Flask.
+Flask + Supabase version of the bilingual ESI IP registration portal.
 
-## Storage
+## Included changes in this version
+- Added Passport Size Photo / ಪಾಸ್‌ಪೋರ್ಟ್ ಗಾತ್ರದ ಫೋಟೋ upload below Gender.
+- Added Bank Passbook / ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್ upload below Gender.
+- Changed the Father/Spouse Kannada label to: `ತಂದೆಯ ಹೆಸರು ಅಥವಾ ನಿಮ್ಮ ಪತಿ/ಪತ್ನಿಯ (ಗಂಡ ಅಥವಾ ಹೆಂಡತಿ) ಹೆಸರು.`
+- Family Member 3 and Family Member 4 are optional.
+- If Member 3 or 4 details are entered, the corresponding document is required; if the member is left blank, its document is optional.
+- Date of Birth cannot be selected as a future date in the form.
+- Submission time is stored in India Standard Time (IST) and also keeps a UTC timestamp for audit/debugging.
+- Date of Birth is validated server-side as well as in the browser.
+- Supabase initialization is lazy so the public form and admin login do less work during a Render cold start.
+- While a user is actively filling the form, the browser sends a lightweight health request every 5 minutes to keep the service awake during that session.
+- Admin can delete an entire registration and all its documents.
+- Admin can View and Download each uploaded document.
+- Added a lightweight `/health` endpoint for service diagnostics.
+- Added protection against accidental double submission while the server is saving documents.
 
-The app uses a **private Supabase Storage bucket** for persistent registrations and uploaded documents.
+## Render environment variables
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_BUCKET` (optional; defaults to `esi-ip-documents`)
+- `SECRET_KEY`
+- `ADMIN_USERNAME`
+- `ADMIN_PASSWORD`
 
-Required Render environment variables:
+Keep all Supabase secret keys and admin credentials only in Render Environment Variables. Do not put them in browser code or GitHub.
 
-- `SUPABASE_URL` = your Supabase Project URL
-- `SUPABASE_SERVICE_ROLE_KEY` = the value of the server secret key named `esi_ip_registration_server`
-- `SUPABASE_BUCKET` = `esi-ip-documents`
-- `SECRET_KEY` = a long random Flask session secret
-- `ADMIN_USERNAME` = your admin username
-- `ADMIN_PASSWORD` = your strong admin password
-
-Never expose `SUPABASE_SERVICE_ROLE_KEY` in browser code, GitHub, or public screenshots.
-
-## Storage layout
-
-Each registration gets exactly one folder under `registrations/`, based on Full Name. Duplicate names become `Name`, `Name (2)`, etc.
-
-Example:
-
-`registrations/Mithun Kumar/Registration_Details.json`
-
-and the five uploaded documents are stored in that same folder.
-
-## Upload behavior
-
-- JPG/JPEG/PNG/WEBP images are compressed to approximately 50-100 KB where possible.
-- PDFs remain PDFs.
-- Maximum original upload size is 10 MB.
-- Mobile camera/gallery selection is uploaded immediately to a temporary server location so returning from the camera app does not lose the selected file.
-
-## Run locally
-
-```bash
-pip install -r requirements.txt
-set SUPABASE_URL=...
-set SUPABASE_SERVICE_ROLE_KEY=...
-set SUPABASE_BUCKET=esi-ip-documents
-python app.py
-```
-
-For production on Render:
-
-```bash
-gunicorn app:app
-```
+## Important Render Free-plan note
+Render Free web services can sleep after inactivity and may take time to wake up. This is a Render platform limitation, not a Flask/Supabase bug. The app now lazy-loads Supabase and keeps the service awake while an active user is filling the form. A permanently always-on paid service is the only reliable way to eliminate the first-request cold-start delay for every visitor.
