@@ -288,8 +288,13 @@ def validate_registration(form):
 
 @app.get("/health")
 def health():
-    # Lightweight endpoint for Render health checks and diagnostics.
-    return jsonify({"ok": True})
+    # Lightweight endpoint for Render health checks and the optional
+    # GitHub Pages wake-up screen. It is intentionally independent of
+    # Supabase so the endpoint is fast after the app starts.
+    response = jsonify({"ok": True})
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/")

@@ -30,3 +30,10 @@ Keep all Supabase secret keys and admin credentials only in Render Environment V
 
 ## Important Render Free-plan note
 Render Free web services can sleep after inactivity and may take time to wake up. This is a Render platform limitation, not a Flask/Supabase bug. The app now lazy-loads Supabase and keeps the service awake while an active user is filling the form. A permanently always-on paid service is the only reliable way to eliminate the first-request cold-start delay for every visitor.
+
+## Optional Free-plan loading page
+This project also includes `docs/index.html`, a small GitHub Pages welcome page. It checks the `/health` endpoint first, so users can see a friendly “starting the registration form” message while the Render Free service wakes up. After the service is ready, it opens the form automatically.
+
+To use it, publish the repository's `/docs` folder from the `main` branch in GitHub Pages. GitHub's official documentation supports publishing a branch's `/docs` folder as a Pages source.
+
+After publishing, share the GitHub Pages URL instead of the Render URL. The Render backend remains unchanged and continues to store private registrations in Supabase.

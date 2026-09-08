@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#673ab7">
+<title>ESI IP Registration Form</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;background:#f4f0fb;color:#25212d;display:flex;align-items:center;justify-content:center;padding:24px}
+  .box{width:min(520px,100%);background:#fff;border-radius:18px;padding:32px 24px;box-shadow:0 8px 30px rgba(60,40,90,.12);text-align:center}
+  .icon{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;background:#ede7f6;display:flex;align-items:center;justify-content:center;font-size:30px}
+  h1{font-size:23px;margin:0 0 10px;color:#3f236f}
+  p{font-size:15px;line-height:1.55;margin:8px 0;color:#625b6e}
+  .status{margin:22px 0 12px;font-weight:700;color:#673ab7}
+  .spinner{width:34px;height:34px;margin:0 auto 18px;border:4px solid #e4dcef;border-top-color:#673ab7;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress{height:6px;background:#eee8f5;border-radius:20px;overflow:hidden;margin:20px 0}
+  .bar{height:100%;width:35%;background:#673ab7;border-radius:20px;animation:move 1.4s ease-in-out infinite}
+  @keyframes move{0%{transform:translateX(-120%)}100%{transform:translateX(330%)}}
+  button{display:none;border:0;border-radius:10px;padding:12px 20px;background:#673ab7;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+  .small{font-size:12px;color:#8a8392;margin-top:18px}
+  .ready{color:#2e7d32}
+</style>
+</head>
+<body>
+  <main class="box">
+    <div class="icon">📋</div>
+    <h1>ESI IP New Registration Form</h1>
+    <p>ESI IP ಹೊಸ ನೋಂದಣಿ ನಮೂನೆ</p>
+    <div class="spinner" id="spinner"></div>
+    <div class="status" id="status">Please wait… starting the registration form</div>
+    <div class="progress"><div class="bar"></div></div>
+    <p id="message">The form is waking up. This may take up to a minute when the service has been inactive.</p>
+    <button id="openBtn" type="button">Open Registration Form</button>
+    <p class="small">Please keep this page open while the form starts.</p>
+  </main>
+<script>
+const FORM_URL = "https://esi-ip-registration-form.onrender.com/";
+const HEALTH_URL = "https://esi-ip-registration-form.onrender.com/health";
+const statusEl = document.getElementById("status");
+const messageEl = document.getElementById("message");
+const spinner = document.getElementById("spinner");
+const openBtn = document.getElementById("openBtn");
+let checking = false;
+let attempts = 0;
+
+function openForm(){ window.location.replace(FORM_URL); }
+openBtn.addEventListener("click", openForm);
+
+async function checkServer(){
+  if(checking) return;
+  checking = true;
+  attempts++;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(HEALTH_URL + "?t=" + Date.now(), {
+      method: "GET",
+      mode: "cors",
+      cache: "no-store",
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if(response.ok){
+      statusEl.textContent = "Form is ready ✓";
+      statusEl.classList.add("ready");
+      messageEl.textContent = "Opening the ESI IP registration form…";
+      spinner.style.display = "none";
+      setTimeout(openForm, 500);
+      return;
+    }
+  } catch(e) {
+    clearTimeout(timer);
+  }
+  checking = false;
+  if(attempts >= 8){
+    statusEl.textContent = "Still starting…";
+    messageEl.textContent = "The free service is taking a little longer than usual. Please wait, or tap the button when it appears.";
+    openBtn.style.display = "inline-block";
+  }
+  setTimeout(checkServer, 3000);
+}
+checkServer();
+</script>
+</body>
+</html>
